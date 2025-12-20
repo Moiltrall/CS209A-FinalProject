@@ -1,13 +1,21 @@
 package cs209a.finalproject_demo.controller;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
+import java.sql.Timestamp;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
 
 @RestController
 @RequestMapping("/api")
 @CrossOrigin // 如果你前端不是同域（比如 3000/5173），先加上避免 CORS 报错
 public class ApiController {
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     // 任务1：Topic Trends
     // 前端示例：GET /api/topic-trends?topic=java_multithreading&bucket=month
@@ -33,18 +41,53 @@ public class ApiController {
     }
 
     // 任务2：Co-occurrence of Topics
-    // 前端示例：GET /api/cooccurrence?topN=10
     @GetMapping("/cooccurrence")
-    public Map<String, Object> cooccurrence(@RequestParam(defaultValue = "10") int topN) {
-        // TODO: 在这里做 tags pair 统计
-        return Map.of(
-                "ok", true,
-                "topN", topN,
-                "data", List.of(
-                        Map.of("topicA", "spring-boot", "topicB", "security", "count", 56),
-                        Map.of("topicA", "concurrency", "topicB", "testing", "count", 41)
+    public List<PairFrequency> cooccurrence(
+            @RequestParam(defaultValue = "10") int topN,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to
+    ) {
+        String sql = """
+                WITH t AS (
+                    SELECT question_id, lower(tag) AS tag
+                    FROM questions, unnest(tags) AS tag
+                    WHERE (creation_date >= ?)
+                      AND (creation_date <= ?)
+                      AND lower(tag) <> 'java'
                 )
+                SELECT t1.tag AS tag_a,
+                       t2.tag AS tag_b,
+                       COUNT(DISTINCT t1.question_id) AS freq
+                FROM t t1
+                         JOIN t t2
+                              ON t1.question_id = t2.question_id
+                                  AND t1.tag < t2.tag
+                GROUP BY tag_a, tag_b
+                ORDER BY freq DESC
+                LIMIT ?;
+                
+                """;
+
+        Timestamp fromDate = (from == null)
+                ? Timestamp.valueOf(LocalDate.parse("2000-01-01").atStartOfDay())
+                : Timestamp.valueOf(LocalDate.parse(from).atStartOfDay());
+        Timestamp toDate = (to == null)
+                ? Timestamp.valueOf(LocalDateTime.now())
+                : Timestamp.valueOf(LocalDate.parse(to).plusDays(1).atStartOfDay());
+
+        List<PairFrequency> pairFrequencies = jdbc.query(
+                sql,
+                (rs, rowNum) -> new PairFrequency(
+                        rs.getString("tag_a"),
+                        rs.getString("tag_b"),
+                        rs.getInt("freq")
+                ),
+                fromDate,
+                toDate,
+                topN
         );
+
+        return pairFrequencies;
     }
 
     // 任务3：Common Pitfalls in Multithreading
@@ -82,5 +125,22 @@ public class ApiController {
                         Map.of("name", "code_snippet_ratio", "solvable", 0.72, "hard", 0.31)
                 )
         );
+    }
+
+    public static class PairFrequency {
+        private String tagA;
+        private String tagB;
+        private int freq;
+        public PairFrequency(String tagA, String tagB, int freq) {
+            this.tagA = tagA;
+            this.tagB = tagB;
+            this.freq = freq;
+        }
+        public String getTagA() { return tagA; }
+        public void setTagA(String tagA) { this.tagA = tagA; }
+        public String getTagB() { return tagB; }
+        public void setTagB(String tagB) { this.tagB = tagB; }
+        public int getFreq() { return freq; }
+        public void setFreq(int freq) { this.freq = freq; }
     }
 }
