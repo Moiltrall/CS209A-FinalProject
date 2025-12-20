@@ -18,7 +18,7 @@ public class ImportJsonToPostgres {
         String jdbcUrl = "jdbc:postgresql://localhost:5432/postgres";
         String dbUser = "wugujiliu";
         String dbPass = System.getenv("DB_PASSWORD");
-        String jsonFile = "./src/main/resources/data/java_spring-boot_threads.json";
+        String jsonFile = "./src/main/resources/data/java_collections_threads.json";
 
         try {
             Class.forName("org.postgresql.Driver");

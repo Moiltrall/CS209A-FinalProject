@@ -395,7 +395,7 @@ public class ApiController {
         private final boolean hasAnswer;
         private final Double hoursToFirstAnswer;
         private final boolean hasCode;
-        private final double score;
+        private double score;
         public SolvabilityScore(long id, String title, String link, boolean accepted, boolean highScore,
                                 boolean answered, Double time, boolean code) {
             this.questionId = id;
@@ -412,6 +412,7 @@ public class ApiController {
                     + 0.1 * (hasAnswer ? 1 : 0)
                     + 0.05 * (hasCode ? 1 : 0)
                     - 0.05 * tNorm;
+            this.score = this.score * 10000 / 95;
         }
         public long getQuestionId() { return questionId; }
         public String getQuestionTitle() { return questionTitle; }

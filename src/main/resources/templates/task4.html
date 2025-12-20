@@ -351,10 +351,6 @@
         const div = document.createElement("div");
         div.className = "item";
         div.innerHTML = `
-            <div class="item-top">
-                <div class="qid">#${qid}</div>
-                <div class="score-pill">score: ${score.toFixed(3)}</div>
-            </div>
 
             <div class="title-line">${title}</div>
 
@@ -364,7 +360,6 @@
                 <a class="link" href="${link}" target="_blank" rel="noopener noreferrer">
                     Open on Stack Overflow →
                 </a>
-                <div class="muted">${pct}% solvable</div>
             </div>
         `;
         return div;
