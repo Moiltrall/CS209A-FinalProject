@@ -179,10 +179,9 @@ public class ApiController {
             case "io", "java_io" -> List.of("io", "java-io", "file-io");
             case "lambda", "java_lambda" -> List.of("lambda", "java-stream", "stream");
             case "multithreading", "java_multithreading" -> List.of("multithreading", "concurrency");
-            // 你后面扩展：socket/reflection/spring-boot 等
             case "socket" -> List.of("sockets", "java-sockets", "socket");
             case "reflection" -> List.of("reflection");
-            case "spring-boot", "springboot" -> List.of("spring-boot");
+            case "spring-boot", "spring boot", "springboot" -> List.of("spring-boot");
             default -> List.of();
         };
     }
