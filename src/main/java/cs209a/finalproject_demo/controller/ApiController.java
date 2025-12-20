@@ -306,8 +306,8 @@ public class ApiController {
         List<SolvabilityScore> hardest = solvabilityScores.subList(0, n);
         List<SolvabilityScore> easiest = solvabilityScores.subList(solvabilityScores.size() - n, solvabilityScores.size());
         Map<String, List<SolvabilityScore>> results = new HashMap<>();
-        results.put("hardest", hardest);
-        results.put("easiest", easiest);
+        results.put("solvable", easiest);
+        results.put("hard-to-solve", hardest);
         return results;
     }
 
