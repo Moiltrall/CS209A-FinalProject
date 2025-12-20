@@ -29,9 +29,9 @@ public class ImportJsonToPostgres {
 
     public static void main(String[] args) throws Exception {
         String jdbcUrl = "jdbc:postgresql://localhost:5432/postgres";
-        String dbUser = "wugujiliu";
-        String dbPass = System.getenv("DB_PASSWORD");
-        String jsonFile = "./src/main/resources/data/java_lambda_threads.json";
+        String dbUser = "postgres";
+        String dbPass = "postgres";
+        String jsonFile = "./src/main/resources/data/java_spring-boot_threads.json";
 
         // Ensure driver present
         try {
@@ -53,8 +53,8 @@ public class ImportJsonToPostgres {
 
             // questions includes owner_reputation
             String upsertQuestionSql =
-                    "INSERT INTO questions (question_id, tags, is_answered, view_count, answer_count, score, last_activity_date, creation_date, last_edit_date, link, title, body_content, owner_reputation) " +
-                            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) " +
+                    "INSERT INTO questions (question_id, tags, is_answered, view_count, answer_count, score, last_activity_date, creation_date, last_edit_date, link, title, body_content, owner_reputation, accepted_answer_id) " +
+                            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) " +
                             "ON CONFLICT (question_id) DO UPDATE SET tags = EXCLUDED.tags, is_answered = EXCLUDED.is_answered, view_count = EXCLUDED.view_count, answer_count = EXCLUDED.answer_count, score = EXCLUDED.score, last_activity_date = EXCLUDED.last_activity_date, creation_date = EXCLUDED.creation_date, last_edit_date = EXCLUDED.last_edit_date, link = EXCLUDED.link, title = EXCLUDED.title, body_content = EXCLUDED.body_content, owner_reputation = EXCLUDED.owner_reputation;";
 
             String upsertThreadSql =
@@ -108,6 +108,7 @@ public class ImportJsonToPostgres {
                     String body = getString(questionNode, "body");
 
                     Integer questionOwnerRep = getOwnerReputation(questionNode);
+                    Long acceptedAnswerId = getLong(questionNode, "accepted_answer_id");
 
                     // set params for questions (13 params)
                     psQ.setLong(1, questionId);
@@ -128,6 +129,7 @@ public class ImportJsonToPostgres {
                     if (title != null) psQ.setString(11, title); else psQ.setNull(11, Types.VARCHAR);
                     if (body != null) psQ.setString(12, body); else psQ.setNull(12, Types.VARCHAR);
                     if (questionOwnerRep != null) psQ.setInt(13, questionOwnerRep); else psQ.setNull(13, Types.INTEGER);
+                    if (acceptedAnswerId != null) psQ.setLong(14, acceptedAnswerId); else psQ.setNull(14, Types.BIGINT);
 
                     psQ.addBatch();
 

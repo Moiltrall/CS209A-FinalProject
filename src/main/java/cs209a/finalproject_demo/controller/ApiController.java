@@ -6,7 +6,6 @@ import org.springframework.web.bind.annotation.*;
 import java.sql.Timestamp;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
-import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -26,7 +25,6 @@ public class ApiController {
      * Topic trends endpoint:
      * Example:
      *   GET /api/topic-trends?topic=multithreading&from=2023-01-01&to=2025-12-31&bins=5
-     *
      * Returns 5 bins, each bin has:
      *   questions: #questions created in bin
      *   answers:   #answers created in bin, whose question matches topic
@@ -288,41 +286,91 @@ public class ApiController {
     }
 
     // 任务4：Solvable vs Hard-to-Solve
-    // 前端示例：GET /api/solvability?days=7&highScore=5
+    // 前端示例：GET /api/solvability
     @GetMapping("/solvability")
-    public Map<String, Object> solvability(
-            @RequestParam(defaultValue = "7") int days,
-            @RequestParam(defaultValue = "5") int highScore
-    ) {
-        // TODO: 在这里做 solvable/hard 分组 + 特征对比（至少3个特征）
-        return Map.of(
-                "ok", true,
-                "days", days,
-                "highScore", highScore,
-                "solvableCount", 300,
-                "hardCount", 700,
-                "features", List.of(
-                        Map.of("name", "avg_owner_reputation", "solvable", 1234.0, "hard", 321.0),
-                        Map.of("name", "avg_body_length", "solvable", 1800.0, "hard", 600.0),
-                        Map.of("name", "code_snippet_ratio", "solvable", 0.72, "hard", 0.31)
+    public Map<String, List<SolvabilityScore>> solvability(@RequestParam(defaultValue = "5") int topN) {
+        String sql = """
+            WITH feat AS (
+                SELECT 
+                    q.question_id,
+                    (q.accepted_answer_id IS NOT NULL) AS has_accepted,
+                    EXISTS(
+                        SELECT 1 FROM answers a
+                        WHERE a.question_id = q.question_id
+                          AND a.score >= 5
+                    ) AS has_high_score,
+                    EXTRACT(EPOCH FROM (
+                        MIN(a.creation_date) - q.creation_date
+                    )) / 3600.0 AS hours_to_first_answer,
+                    (
+                        q.body_content ILIKE '%<pre>%'
+                        OR q.body_content ILIKE '%<code>%'
+                        OR q.body_content LIKE '%```%'
+                    ) AS has_code
+                FROM questions q
+                LEFT JOIN answers a ON a.question_id = q.question_id
+                GROUP BY q.question_id, q.accepted_answer_id, q.body_content
+            )
+            SELECT * FROM feat;
+            """;
+
+        List<SolvabilityScore> solvabilityScores = jdbc.query(
+                sql,
+                (rs, n) -> new SolvabilityScore(
+                        rs.getLong("question_id"),
+                        rs.getBoolean("has_accepted"),
+                        rs.getBoolean("has_high_score"),
+                        rs.getDouble("hours_to_first_answer"),
+                        rs.getBoolean("has_code")
                 )
         );
+        solvabilityScores.sort(Comparator.comparingDouble(SolvabilityScore::getScore));
+        int n = Math.min(topN, solvabilityScores.size());
+        List<SolvabilityScore> hardest = solvabilityScores.subList(0, n);
+        List<SolvabilityScore> easiest = solvabilityScores.subList(solvabilityScores.size() - n, solvabilityScores.size());
+        Map<String, List<SolvabilityScore>> results = new HashMap<>();
+        results.put("hardest", hardest);
+        results.put("easiest", easiest);
+        return results;
     }
 
     public static class PairFrequency {
-        private String tagA;
-        private String tagB;
-        private int freq;
+        private final String tagA;
+        private final String tagB;
+        private final int freq;
         public PairFrequency(String tagA, String tagB, int freq) {
             this.tagA = tagA;
             this.tagB = tagB;
             this.freq = freq;
         }
         public String getTagA() { return tagA; }
-        public void setTagA(String tagA) { this.tagA = tagA; }
         public String getTagB() { return tagB; }
-        public void setTagB(String tagB) { this.tagB = tagB; }
         public int getFreq() { return freq; }
-        public void setFreq(int freq) { this.freq = freq; }
     }
+    public static class SolvabilityScore {
+        private final long questionId;
+        private final boolean hasAccepted;
+        private final boolean hasHighScore;
+        private final Double hoursToFirstAnswer;
+        private final boolean hasCode;
+        private final double score;
+        public SolvabilityScore(long id, boolean accepted, boolean highScore,
+                                Double time, boolean code) {
+            this.questionId = id;
+            this.hasAccepted = accepted;
+            this.hasHighScore = highScore;
+            this.hoursToFirstAnswer = time == null ? 999.0 : time;
+            this.hasCode = code;
+            // normalize time (max 72 hours)
+            double tNorm = Math.min(1.0, hoursToFirstAnswer / 72.0);
+            double s = 0.6 * (hasAccepted ? 1 : 0)
+                    + 0.3 * (hasHighScore ? 1 : 0)
+                    + 0.1 * (hasCode ? 1 : 0)
+                    - 0.01 * tNorm;
+            this.score = Math.max(0, Math.min(1, s));
+        }
+        public long getQuestionId() { return questionId; }
+        public double getScore() { return score; }
+    }
+
 }
