@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Task 1 · Topic Trends</title>
+
+    <!-- Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+
+    <!-- Chart.js (成熟库) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <style>
+        :root{
+            --g1: #2ecc71;
+            --g2: #27ae60;
+            --g3: #1abc9c;
+            --g4: #16a085;
+            --g5: #6dd5a1;
+
+            /* ===== UI ===== */
+            --panel-bg: rgba(255,255,255,0.88);
+            --text-main: #0f2f25;
+            --text-sub: #3e6b5b;
+
+            --shadow: 0 14px 40px rgba(0,0,0,0.18);
+            --radius: 22px;
+        }
+
+        *{ box-sizing: border-box; }
+
+        body{
+            margin:0;
+            font-family:'Inter', sans-serif;
+            min-height: 100vh;
+
+            background: linear-gradient(120deg, var(--g1), var(--g2), var(--g3), var(--g4), var(--g5), var(--g3));
+            background-size: 600% 600%;
+            animation: greenFlow 20s ease infinite;
+
+            color: var(--text-main);
+        }
+
+        @keyframes greenFlow {
+            0%   { background-position: 0% 50%; }
+            25%  { background-position: 50% 100%; }
+            50%  { background-position: 100% 50%; }
+            75%  { background-position: 50% 0%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .page{
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 34px 22px 70px;
+        }
+
+        /* ===== Top Bar ===== */
+        .topbar{
+            display:flex;
+            align-items:center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        .brand{
+            display:flex;
+            flex-direction: column;
+            align-items:flex-start;
+            gap: 6px;
+        }
+
+        .title{
+            margin:0;
+            font-size: 30px;
+            font-weight: 600;
+            color:#ffffff;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.25);
+        }
+
+        .subtitle{
+            margin:0;
+            font-size: 14px;
+            color: #eafff5;
+            opacity: 0.95;
+        }
+
+        .nav-btn{
+            border: none;
+            border-radius: 999px;
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.92);
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.18);
+            transition: transform .2s ease, box-shadow .2s ease;
+            font-weight: 600;
+            color: #145c49;
+        }
+        .nav-btn:hover{
+            transform: translateY(-3px);
+            box-shadow: 0 18px 34px rgba(0,0,0,0.22);
+        }
+        .nav-btn:active{
+            transform: translateY(-1px) scale(0.98);
+        }
+
+        /* ===== Panels ===== */
+        .grid{
+            display:grid;
+            grid-template-columns: 360px 1fr;
+            gap: 18px;
+        }
+
+        @media (max-width: 980px){
+            .grid{ grid-template-columns: 1fr; }
+        }
+
+        .panel{
+            background: var(--panel-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 18px 18px;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+            position: relative;
+        }
+
+        .panel::before{
+            content:"";
+            position:absolute;
+            inset:0;
+            border-radius: var(--radius);
+            padding:2px;
+            background: linear-gradient(120deg, #2ecc71, #1abc9c, #2ecc71);
+            opacity:.0;
+            transition: opacity .25s ease;
+            pointer-events:none;
+        }
+        .panel:hover::before{ opacity: .18; }
+
+        .panel h2{
+            margin: 0 0 10px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .hint{
+            margin: 0 0 14px;
+            font-size: 13px;
+            color: var(--text-sub);
+            line-height: 1.6;
+        }
+
+        /* ===== Controls ===== */
+        .section{
+            margin-top: 14px;
+        }
+
+        .label{
+            font-size: 13px;
+            font-weight: 600;
+            margin: 10px 0 8px;
+            color: #1a4f40;
+        }
+
+        .topic-row{
+            display:flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .chip{
+            border: 1px solid rgba(26, 188, 156, 0.35);
+            background: rgba(26, 188, 156, 0.08);
+            color: #136656;
+            padding: 10px 12px;
+            border-radius: 999px;
+            cursor:pointer;
+            transition: transform .2s ease, background .2s ease, box-shadow .2s ease;
+            font-weight: 600;
+            font-size: 13px;
+            user-select:none;
+        }
+        .chip:hover{
+            transform: translateY(-2px);
+            background: rgba(26, 188, 156, 0.14);
+            box-shadow: 0 10px 18px rgba(26,188,156,0.18);
+        }
+        .chip:active{ transform: translateY(-1px) scale(0.98); }
+        .chip.active{
+            background: linear-gradient(135deg, #2ecc71, #1abc9c);
+            color: #ffffff;
+            border-color: transparent;
+            box-shadow: 0 12px 22px rgba(46,204,113,0.28);
+        }
+
+        .field-row{
+            display:flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .field{
+            flex: 1 1 140px;
+            display:flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        input[type="date"], select{
+            border-radius: 14px;
+            border: 1px solid rgba(0,0,0,0.1);
+            padding: 10px 12px;
+            font-size: 14px;
+            background: rgba(255,255,255,0.95);
+            outline: none;
+        }
+
+        .metric-row{
+            display:flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+
+        .metric{
+            flex: 1 1 90px;
+            border-radius: 14px;
+            border: 1px solid rgba(0,0,0,0.1);
+            padding: 10px 12px;
+            font-size: 13px;
+            background: rgba(255,255,255,0.9);
+            cursor:pointer;
+            text-align:center;
+            font-weight:600;
+            color:#1a4f40;
+            transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+            user-select:none;
+        }
+        .metric:hover{ transform: translateY(-2px); box-shadow: 0 10px 18px rgba(0,0,0,0.12); }
+        .metric.active{
+            background: rgba(26,188,156,0.15);
+            border-color: rgba(26,188,156,0.45);
+        }
+
+        .run-row{
+            display:flex;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .btn{
+            flex: 1;
+            border: none;
+            border-radius: 16px;
+            padding: 12px 14px;
+            cursor:pointer;
+            font-weight: 700;
+            transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+        }
+
+        .btn-primary{
+            background: linear-gradient(135deg, #2ecc71, #1abc9c);
+            color:#fff;
+            box-shadow: 0 14px 26px rgba(46,204,113,0.28);
+        }
+
+        .btn-primary:hover{ transform: translateY(-2px); box-shadow: 0 22px 38px rgba(46,204,113,0.35); }
+        .btn-primary:active{ transform: translateY(-1px) scale(0.98); }
+
+        .btn-ghost{
+            background: rgba(255,255,255,0.92);
+            color:#145c49;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+        }
+
+        .btn-ghost:hover{ transform: translateY(-2px); box-shadow: 0 18px 32px rgba(0,0,0,0.16); }
+        .btn-ghost:active{ transform: translateY(-1px) scale(0.98); }
+
+        .status{
+            margin-top: 12px;
+            font-size: 13px;
+            color: #1a4f40;
+            opacity: 0.95;
+            line-height: 1.5;
+            min-height: 18px;
+        }
+
+        /* ===== Chart Panel ===== */
+        .chart-wrap{
+            padding: 16px 16px 18px;
+        }
+
+        .chart-head{
+            display:flex;
+            align-items:flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .chart-head h2{
+            margin:0;
+        }
+
+        .chart-note{
+            margin:0;
+            font-size: 13px;
+            color: var(--text-sub);
+            line-height: 1.5;
+            text-align: right;
+        }
+
+        .canvas-box{
+            background: rgba(255,255,255,0.92);
+            border-radius: 18px;
+            padding: 12px;
+            border: 1px solid rgba(0,0,0,0.08);
+        }
+
+        /* small tag */
+        .pill{
+            display:inline-block;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #145c49;
+            background: rgba(26,188,156,0.12);
+            border: 1px solid rgba(26,188,156,0.18);
+        }
+    </style>
+</head>
+
+<body>
+<div class="page">
+
+    <div class="topbar">
+        <div class="brand">
+            <h1 class="title">Task 1 · Topic Trends</h1>
+            <p class="subtitle">Pick a topic + time range, then visualize activity trends (Questions / Answers / Comments).</p>
+        </div>
+        <button class="nav-btn" onclick="location.href='/'">← Back to Home</button>
+    </div>
+
+    <div class="grid">
+        <!-- ===== Controls Panel ===== -->
+        <div class="panel">
+            <h2>Controls</h2>
+            <p class="hint">
+                Select a Java topic and time range. The backend splits the period into <span class="pill">5 bins</span>
+                and returns activity counts per bin.
+            </p>
+
+            <div class="section">
+                <div class="label">Topic</div>
+                <div class="topic-row" id="topicRow">
+                    <div class="chip active" data-topic="multithreading">Multithreading</div>
+                    <div class="chip" data-topic="lambda">Lambda</div>
+                    <div class="chip" data-topic="io">I/O</div>
+                    <div class="chip" data-topic="collections">Collections</div>
+                    <div class="chip" data-topic="generics">Generics</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="label">Time Range</div>
+                <div class="field-row">
+                    <div class="field">
+                        <span class="pill">From</span>
+                        <input type="date" id="fromDate" />
+                    </div>
+                    <div class="field">
+                        <span class="pill">To</span>
+                        <input type="date" id="toDate" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="label">Metric</div>
+                <div class="metric-row" id="metricRow">
+                    <div class="metric active" data-metric="questions">Questions</div>
+                    <div class="metric" data-metric="answers">Answers</div>
+                    <div class="metric" data-metric="comments">Comments</div>
+                </div>
+            </div>
+
+            <div class="run-row">
+                <button class="btn btn-primary" id="runBtn">Analyze</button>
+                <button class="btn btn-ghost" id="resetBtn">Reset</button>
+            </div>
+
+            <div class="status" id="status"></div>
+        </div>
+
+        <!-- ===== Chart Panel ===== -->
+        <div class="panel chart-wrap">
+            <div class="chart-head">
+                <div>
+                    <h2>Trend Chart</h2>
+                    <p class="hint" style="margin-top:6px;">
+                        Each point represents one time bin inside the selected range.
+                    </p>
+                </div>
+                <p class="chart-note" id="chartNote">
+                    Topic: <span class="pill" id="noteTopic">multithreading</span><br/>
+                    Metric: <span class="pill" id="noteMetric">questions</span>
+                </p>
+            </div>
+
+            <div class="canvas-box">
+                <canvas id="trendChart" height="120"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ===== Defaults =====
+    const DEFAULT_TOPIC = "multithreading";
+    const DEFAULT_METRIC = "questions";
+    const DEFAULT_BINS = 5;
+
+    // set default date range: last 365 days
+    const today = new Date();
+    const from = new Date(today);
+    from.setDate(from.getDate() - 365);
+
+    const fmtDate = (d) => {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const dd = String(d.getDate()).padStart(2, "0");
+        return `${yyyy}-${mm}-${dd}`;
+    };
+
+    const fromInput = document.getElementById("fromDate");
+    const toInput = document.getElementById("toDate");
+    fromInput.value = fmtDate(from);
+    toInput.value = fmtDate(today);
+
+    let selectedTopic = DEFAULT_TOPIC;
+    let selectedMetric = DEFAULT_METRIC;
+
+    const statusEl = document.getElementById("status");
+    const noteTopicEl = document.getElementById("noteTopic");
+    const noteMetricEl = document.getElementById("noteMetric");
+    const chartNoteEl = document.getElementById("chartNote");
+
+    // ===== Topic chips =====
+    document.getElementById("topicRow").addEventListener("click", (e) => {
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        selectedTopic = chip.dataset.topic;
+        noteTopicEl.textContent = selectedTopic;
+    });
+
+    // ===== Metric buttons =====
+    document.getElementById("metricRow").addEventListener("click", (e) => {
+        const m = e.target.closest(".metric");
+        if (!m) return;
+        document.querySelectorAll(".metric").forEach(x => x.classList.remove("active"));
+        m.classList.add("active");
+        selectedMetric = m.dataset.metric;
+        noteMetricEl.textContent = selectedMetric;
+        // 不自动请求，保持 Analyze 触发；如果你想切换就立即更新，可以在这里调用 run()
+    });
+
+    // ===== Chart =====
+    const ctx = document.getElementById("trendChart");
+    const chart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "count",
+                data: [],
+                tension: 0.25,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                borderWidth: 3,
+                fill: false
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                tooltip: { enabled: true }
+            },
+            scales: {
+                x: { title: { display: true, text: "Time bins" } },
+                y: { title: { display: true, text: "Count" }, beginAtZero: true }
+            }
+        }
+    });
+
+    function setStatus(msg) {
+        statusEl.textContent = msg;
+    }
+
+    function makeBinLabel(item, idx) {
+        // item.start is ISO string from backend; we show short range
+        const s = item.start.substring(0, 10);
+        const e = item.end.substring(0, 10);
+        return `#${idx + 1} (${s}~${e})`;
+    }
+
+    async function run() {
+        const fromVal = fromInput.value;
+        const toVal = toInput.value;
+
+        if (!fromVal || !toVal) {
+            setStatus("Please select both from/to dates.");
+            return;
+        }
+        if (fromVal > toVal) {
+            setStatus("Invalid range: from must be <= to.");
+            return;
+        }
+
+        const url = `/api/topic-trends?topic=${encodeURIComponent(selectedTopic)}&from=${encodeURIComponent(fromVal)}&to=${encodeURIComponent(toVal)}&bins=${DEFAULT_BINS}`;
+        setStatus("Loading data from backend…");
+
+        try {
+            const resp = await fetch(url);
+            if (!resp.ok) {
+                const text = await resp.text();
+                setStatus(`HTTP ${resp.status}: ${text}`);
+                return;
+            }
+            const json = await resp.json();
+            if (!json.ok) {
+                setStatus(`Backend error: ${json.message || "unknown"}`);
+                return;
+            }
+
+            const data = json.data || [];
+            const labels = data.map((it, idx) => makeBinLabel(it, idx));
+            const values = data.map((it) => Number(it[selectedMetric] ?? 0));
+
+            chart.data.labels = labels;
+            chart.data.datasets[0].data = values;
+            chart.data.datasets[0].label = `${selectedTopic} · ${selectedMetric}`;
+            chart.update();
+
+            setStatus(`Loaded ${data.length} bins. Showing metric: ${selectedMetric}.`);
+
+        } catch (err) {
+            setStatus(`Request failed: ${err}`);
+        }
+    }
+
+    document.getElementById("runBtn").addEventListener("click", run);
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+        // reset selections
+        selectedTopic = DEFAULT_TOPIC;
+        selectedMetric = DEFAULT_METRIC;
+
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        document.querySelector(`.chip[data-topic="${DEFAULT_TOPIC}"]`)?.classList.add("active");
+
+        document.querySelectorAll(".metric").forEach(x => x.classList.remove("active"));
+        document.querySelector(`.metric[data-metric="${DEFAULT_METRIC}"]`)?.classList.add("active");
+
+        fromInput.value = fmtDate(from);
+        toInput.value = fmtDate(today);
+
+        noteTopicEl.textContent = selectedTopic;
+        noteMetricEl.textContent = selectedMetric;
+
+        chart.data.labels = [];
+        chart.data.datasets[0].data = [];
+        chart.update();
+
+        setStatus("Reset done.");
+    });
+
+    // 初次加载不自动跑，保持“点击 Analyze 才请求”更符合演示流程
+    setStatus("Ready. Choose options and click Analyze.");
+</script>
+
+</body>
+</html>
