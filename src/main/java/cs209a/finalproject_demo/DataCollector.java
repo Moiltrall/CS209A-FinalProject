@@ -1,4 +1,4 @@
-package cs209a.finalproject_demo.scripts;
+package cs209a.finalproject_demo;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
