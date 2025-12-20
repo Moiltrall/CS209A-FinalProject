@@ -39,7 +39,8 @@ public class CreateSchema {
                         "  link TEXT," +
                         "  title TEXT," +
                         "  body_content TEXT," +
-                        "  owner_reputation INTEGER" +
+                        "  owner_reputation INTEGER," +
+                        "  accepted_answer_id BIGINT" +
                         ")",
 
                 // answers table
