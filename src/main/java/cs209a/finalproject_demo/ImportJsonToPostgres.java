@@ -29,9 +29,9 @@ public class ImportJsonToPostgres {
 
     public static void main(String[] args) throws Exception {
         String jdbcUrl = "jdbc:postgresql://localhost:5432/postgres";
-        String dbUser = "postgres";
-        String dbPass = "postgres";
-        String jsonFile = "./src/main/resources/data/java_multithreading_threads.json";
+        String dbUser = "wugujiliu";
+        String dbPass = System.getenv("DB_PASSWORD");
+        String jsonFile = "./src/main/resources/data/java_generics_threads.json";
 
         // Ensure driver present
         try {
