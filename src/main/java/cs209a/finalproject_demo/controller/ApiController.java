@@ -280,17 +280,23 @@ public class ApiController {
     // 任务4：Solvable vs Hard-to-Solve
     // 前端示例：GET /api/solvability
     @GetMapping("/solvability")
-    public Map<String, List<SolvabilityScore>> solvability(@RequestParam(defaultValue = "5") int topN) {
+    public Map<String, List<SolvabilityScore>> solvability(@RequestParam(defaultValue = "10") int topN) {
         String sql = """
             WITH feat AS (
                 SELECT 
                     q.question_id,
+                    q.title AS question_title,
+                    q.link AS question_link,
                     (q.accepted_answer_id IS NOT NULL) AS has_accepted,
                     EXISTS(
                         SELECT 1 FROM answers a
                         WHERE a.question_id = q.question_id
                           AND a.score >= 5
                     ) AS has_high_score,
+                    EXISTS(
+                        SELECT 1 FROM answers a
+                        WHERE a.question_id = q.question_id
+                    ) AS has_answer,
                     EXTRACT(EPOCH FROM (
                         MIN(a.creation_date) - q.creation_date
                     )) / 3600.0 AS hours_to_first_answer,
@@ -310,8 +316,11 @@ public class ApiController {
                 sql,
                 (rs, n) -> new SolvabilityScore(
                         rs.getLong("question_id"),
+                        rs.getString("question_title"),
+                        rs.getString("question_link"),
                         rs.getBoolean("has_accepted"),
                         rs.getBoolean("has_high_score"),
+                        rs.getBoolean("has_answer"),
                         rs.getDouble("hours_to_first_answer"),
                         rs.getBoolean("has_code")
                 )
@@ -341,26 +350,34 @@ public class ApiController {
     }
     public static class SolvabilityScore {
         private final long questionId;
+        private final String questionTitle;
+        private final String questionLink;
         private final boolean hasAccepted;
         private final boolean hasHighScore;
+        private final boolean hasAnswer;
         private final Double hoursToFirstAnswer;
         private final boolean hasCode;
         private final double score;
-        public SolvabilityScore(long id, boolean accepted, boolean highScore,
-                                Double time, boolean code) {
+        public SolvabilityScore(long id, String title, String link, boolean accepted, boolean highScore,
+                                boolean answered, Double time, boolean code) {
             this.questionId = id;
+            this.questionTitle = title;
+            this.questionLink = link;
             this.hasAccepted = accepted;
             this.hasHighScore = highScore;
-            this.hoursToFirstAnswer = time == null ? 999.0 : time;
+            this.hasAnswer = answered;
+            this.hoursToFirstAnswer = time == null ? 500.0 : time;
             this.hasCode = code;
-            double tNorm = Math.min(1.0, hoursToFirstAnswer / 72.0);
-            double s = 0.6 * (hasAccepted ? 1 : 0)
+            double tNorm = Math.min(1.0, Math.max(0, hoursToFirstAnswer / 24 / 30));
+            this.score = 0.5 * (hasAccepted ? 1 : 0)
                     + 0.3 * (hasHighScore ? 1 : 0)
-                    + 0.1 * (hasCode ? 1 : 0)
-                    - 0.005 * tNorm;
-            this.score = Math.max(0, s);
+                    + 0.1 * (hasAnswer ? 1 : 0)
+                    + 0.05 * (hasCode ? 1 : 0)
+                    - 0.05 * tNorm;
         }
         public long getQuestionId() { return questionId; }
+        public String getQuestionTitle() { return questionTitle; }
+        public String getQuestionLink() { return questionLink; }
         public double getScore() { return score; }
     }
 
