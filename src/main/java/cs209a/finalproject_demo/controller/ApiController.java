@@ -40,9 +40,8 @@ public class ApiController {
             @RequestParam(defaultValue = "5") int bins
     ) {
         if (bins <= 0) bins = 5;
-        if (bins > 50) bins = 50; // 防止前端乱传导致太多SQL
+        if (bins > 50) bins = 50;
 
-        // 1) topic -> tag keywords (你可以按需要扩充)
         List<String> tagKeywords = topicToTags(topic);
         if (tagKeywords.isEmpty()) {
             return Map.of(
@@ -51,11 +50,9 @@ public class ApiController {
             );
         }
 
-        // 2) parse dates
         LocalDate fromDate = LocalDate.parse(from, DateTimeFormatter.ISO_LOCAL_DATE);
         LocalDate toDate = LocalDate.parse(to, DateTimeFormatter.ISO_LOCAL_DATE);
 
-        // 右开区间：[from, toExclusive)
         Instant start = fromDate.atStartOfDay(ZoneId.systemDefault()).toInstant();
         Instant endExclusive = toDate.plusDays(1).atStartOfDay(ZoneId.systemDefault()).toInstant();
 
@@ -66,12 +63,8 @@ public class ApiController {
 
         long binSeconds = Math.max(1, totalSeconds / bins);
 
-        // 3) build WHERE clause for topic (based on tags)
-        // 简单做法：tags::text ILIKE '%xxx%'，够用且好解释
-        // 更严谨可以用 tags && ARRAY[...] 之类的操作符（后面再优化）
         String topicWhere = buildTagsWhereClause(tagKeywords);
 
-        // 4) per-bin query
         List<Map<String, Object>> series = new ArrayList<>();
 
         for (int i = 0; i < bins; i++) {
@@ -107,7 +100,6 @@ public class ApiController {
         );
     }
 
-    // ======== SQL: questions count ========
     private long countQuestions(String topicWhere, List<String> tags, Timestamp start, Timestamp end) {
         String sql = """
                 SELECT COUNT(*)
@@ -121,7 +113,6 @@ public class ApiController {
         return jdbc.queryForObject(sql, Long.class, args);
     }
 
-    // ======== SQL: answers count (answers created in bin; topic determined by parent question tags) ========
     private long countAnswers(String topicWhere, List<String> tags, Timestamp start, Timestamp end) {
         String sql = """
                 SELECT COUNT(*)
@@ -136,9 +127,7 @@ public class ApiController {
         return jdbc.queryForObject(sql, Long.class, args);
     }
 
-    // ======== SQL: comments count (question comments + answer comments) ========
     private long countComments(String topicWhere, List<String> tags, Timestamp start, Timestamp end) {
-        // 1) comments on questions
         String sqlQuestionComments = """
                 SELECT COUNT(*)
                 FROM comments c
@@ -149,7 +138,6 @@ public class ApiController {
                   AND c.creation_date <  ?
                 """.formatted(topicWhere);
 
-        // 2) comments on answers (need join answers -> questions)
         String sqlAnswerComments = """
                 SELECT COUNT(*)
                 FROM comments c
@@ -168,13 +156,9 @@ public class ApiController {
         return qC + aC;
     }
 
-    // ======== helper: topic -> tag keywords ========
     private List<String> topicToTags(String topic) {
         String t = topic.trim().toLowerCase(Locale.ROOT);
 
-        // 你现在 resources/data 里有：
-        // java_collections / java_generics / java_io / java_lambda / java_multithreading
-        // 这里保持一致即可
         return switch (t) {
             case "generics", "java_generics" -> List.of("generics");
             case "collections", "java_collections" -> List.of("collections", "java-collections");
@@ -188,9 +172,6 @@ public class ApiController {
         };
     }
 
-    // ======== helper: build tags where clause ========
-    // produces: (q.tags::text ILIKE ? OR q.tags::text ILIKE ? ...)
-    // 注意这里的表别名用 q（questions join 时也是 q）
     private String buildTagsWhereClause(List<String> tagKeywords) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < tagKeywords.size(); i++) {
@@ -200,8 +181,6 @@ public class ApiController {
         return sb.toString();
     }
 
-    // args order must match:
-    //   [tagLike1, tagLike2, ... , start, end]
     private Object[] buildArgs(List<String> tags, Timestamp start, Timestamp end) {
         Object[] args = new Object[tags.size() + 2];
         for (int i = 0; i < tags.size(); i++) {
@@ -212,7 +191,6 @@ public class ApiController {
         return args;
     }
 
-    // for queries that all have (topicWhere) then (start,end)
     private Object[] buildArgs(List<String> tags, Timestamp start, Timestamp end, Object... extra) {
         List<Object> all = new ArrayList<>();
         for (String s : tags) all.add("%" + s + "%");
