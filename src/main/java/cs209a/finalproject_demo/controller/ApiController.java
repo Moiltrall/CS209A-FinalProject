@@ -75,6 +75,7 @@ public class ApiController {
             long qCount = countQuestions(topicWhere, tagKeywords, tsStart, tsEnd);
             long aCount = countAnswers(topicWhere, tagKeywords, tsStart, tsEnd);
             long cCount = countComments(topicWhere, tagKeywords, tsStart, tsEnd);
+            long aqCount = countActiveQuestions(topicWhere, tagKeywords, tsStart, tsEnd);
 
             Map<String, Object> point = new LinkedHashMap<>();
             point.put("index", i);
@@ -83,6 +84,7 @@ public class ApiController {
             point.put("questions", qCount);
             point.put("answers", aCount);
             point.put("comments", cCount);
+            point.put("activeQuestions", aqCount); // NEW
 
             series.add(point);
         }
@@ -96,6 +98,19 @@ public class ApiController {
                 "bins", bins,
                 "data", series
         );
+    }
+
+    private long countActiveQuestions(String topicWhere, List<String> tags, Timestamp start, Timestamp end) {
+        String sql = """
+            SELECT COUNT(*)
+            FROM questions q
+            WHERE (%s)
+              AND q.last_activity_date >= ?
+              AND q.last_activity_date <  ?
+            """.formatted(topicWhere);
+
+        Object[] args = buildArgs(tags, start, end);
+        return jdbc.queryForObject(sql, Long.class, args);
     }
 
     private long countQuestions(String topicWhere, List<String> tags, Timestamp start, Timestamp end) {

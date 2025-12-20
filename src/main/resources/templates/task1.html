@@ -218,12 +218,12 @@
             outline: none;
         }
 
-        .metric-row{
-            display:flex;
+        .metric-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             gap: 10px;
-            flex-wrap: wrap;
-            margin-top: 8px;
         }
+
 
         .metric{
             flex: 1 1 90px;
@@ -386,7 +386,8 @@
             <div class="section">
                 <div class="label">Metric</div>
                 <div class="metric-row" id="metricRow">
-                    <div class="metric active" data-metric="questions">Questions</div>
+                    <div class="metric active" data-metric="questions">Questions Creation Time</div>
+                    <div class="metric" data-metric="activeQuestions">Questions Last Activity Time</div>
                     <div class="metric" data-metric="answers">Answers</div>
                     <div class="metric" data-metric="comments">Comments</div>
                 </div>
