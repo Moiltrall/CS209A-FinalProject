@@ -262,20 +262,58 @@ public class ApiController {
 
         return pairFrequencies;
     }
-    // 任务3：Common Pitfalls in Multithreading
-    // 前端示例：GET /api/pitfalls?topN=15
+
+    // Task 3: Common Pitfalls in Multithreading
+    // Example: GET /api/pitfalls?topN=10
+    // =========================
     @GetMapping("/pitfalls")
-    public Map<String, Object> pitfalls(@RequestParam(defaultValue = "15") int topN) {
-        // TODO: 在这里做 regex/NLP 统计
+    public Map<String, Object> pitfalls(
+            @RequestParam(defaultValue = "10") int topN
+    ) {
+        if (topN <= 0) topN = 10;
+        if (topN > 50) topN = 50;
+
+        String sql = """
+        SELECT
+            p AS label,
+            COUNT(*) AS count
+        FROM questions q,
+             unnest(q.pitfalls) AS p
+        WHERE q.pitfalls IS NOT NULL
+          AND array_length(q.pitfalls, 1) > 0
+        GROUP BY p
+        ORDER BY count DESC
+        LIMIT ?
+        """;
+
+        List<Map<String, Object>> data = jdbc.query(
+                sql,
+                (rs, rowNum) -> {
+                    Map<String, Object> m = new LinkedHashMap<>();
+                    m.put("label", rs.getString("label"));
+                    m.put("count", rs.getInt("count"));
+                    return m;
+                },
+                topN
+        );
+
+        String totalSql = """
+        SELECT COUNT(*)
+        FROM questions
+        WHERE pitfalls IS NOT NULL
+          AND array_length(pitfalls, 1) > 0
+        """;
+
+        Integer total = jdbc.queryForObject(totalSql, Integer.class);
+
         return Map.of(
                 "ok", true,
                 "topN", topN,
-                "data", List.of(
-                        Map.of("label", "deadlock", "count", 42, "example", "deadlock detected ..."),
-                        Map.of("label", "race condition", "count", 35, "example", "non-atomic update ...")
-                )
+                "totalLabeledQuestions", total,
+                "data", data
         );
     }
+
 
     // 任务4：Solvable vs Hard-to-Solve
     // 前端示例：GET /api/solvability

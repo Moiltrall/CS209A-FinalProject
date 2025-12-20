@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Task 4 · Solvable vs Hard-to-Solve</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root{
+            --g1:#2ecc71; --g2:#27ae60; --g3:#1abc9c; --g4:#16a085; --g5:#6dd5a1;
+            --panel-bg:rgba(255,255,255,0.88);
+            --text-main:#0f2f25; --text-sub:#3e6b5b;
+            --shadow:0 14px 40px rgba(0,0,0,0.18);
+            --radius:22px;
+            --border:1px solid rgba(0,0,0,0.08);
+        }
+        *{box-sizing:border-box;}
+        body{
+            margin:0;
+            font-family:'Inter',sans-serif;
+            min-height:100vh;
+            background:linear-gradient(120deg,var(--g1),var(--g2),var(--g3),var(--g4),var(--g5),var(--g3));
+            background-size:600% 600%;
+            animation:flow 20s ease infinite;
+            color:var(--text-main);
+        }
+        @keyframes flow{
+            0%{background-position:0% 50%;}
+            50%{background-position:100% 50%;}
+            100%{background-position:0% 50%;}
+        }
+        .page{
+            max-width:1100px;
+            margin:0 auto;
+            padding:34px 22px 70px;
+        }
+        .topbar{
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:14px;
+            margin-bottom:18px;
+        }
+        .brand{display:flex; flex-direction:column; gap:6px;}
+        .title{
+            margin:0;
+            font-size:30px;
+            font-weight:600;
+            color:#fff;
+            text-shadow:0 2px 10px rgba(0,0,0,.25);
+        }
+        .subtitle{
+            margin:0;
+            font-size:14px;
+            color:#eafff5;
+            opacity:.95;
+        }
+        .nav-btn{
+            border:none;
+            border-radius:999px;
+            padding:12px 16px;
+            background:rgba(255,255,255,0.92);
+            cursor:pointer;
+            box-shadow:0 10px 24px rgba(0,0,0,0.18);
+            transition:transform .2s ease, box-shadow .2s ease;
+            font-weight:600;
+            color:#145c49;
+        }
+        .nav-btn:hover{transform:translateY(-3px); box-shadow:0 18px 34px rgba(0,0,0,0.22);}
+        .nav-btn:active{transform:translateY(-1px) scale(0.98);}
+
+        .grid{
+            display:grid;
+            grid-template-columns:360px 1fr;
+            gap:18px;
+        }
+        @media(max-width:980px){
+            .grid{grid-template-columns:1fr;}
+        }
+        .panel{
+            background:var(--panel-bg);
+            border-radius:var(--radius);
+            box-shadow:var(--shadow);
+            padding:18px;
+            backdrop-filter: blur(6px);
+            -webkit-backdrop-filter: blur(6px);
+        }
+        .panel h2{
+            margin:0 0 10px;
+            font-size:18px;
+            font-weight:600;
+        }
+        .hint{
+            margin:0 0 14px;
+            font-size:13px;
+            color:var(--text-sub);
+            line-height:1.6;
+        }
+        .label{
+            font-size:13px;
+            font-weight:600;
+            margin:10px 0 8px;
+            color:#1a4f40;
+        }
+        input[type="number"]{
+            width:100%;
+            border-radius:14px;
+            border:1px solid rgba(0,0,0,0.1);
+            padding:10px 12px;
+            font-size:14px;
+            background:rgba(255,255,255,0.95);
+            outline:none;
+        }
+        .run-row{
+            display:flex;
+            gap:10px;
+            margin-top:14px;
+        }
+        .btn{
+            flex:1;
+            border:none;
+            border-radius:16px;
+            padding:12px 14px;
+            cursor:pointer;
+            font-weight:700;
+            transition:transform .2s ease, box-shadow .2s ease;
+        }
+        .btn-primary{
+            background:linear-gradient(135deg,#2ecc71,#1abc9c);
+            color:#fff;
+            box-shadow:0 14px 26px rgba(46,204,113,0.28);
+        }
+        .btn-primary:hover{transform:translateY(-2px); box-shadow:0 22px 38px rgba(46,204,113,0.35);}
+        .btn-ghost{
+            background:rgba(255,255,255,0.92);
+            color:#145c49;
+            box-shadow:0 10px 20px rgba(0,0,0,0.12);
+        }
+        .btn-ghost:hover{transform:translateY(-2px); box-shadow:0 18px 32px rgba(0,0,0,0.16);}
+
+        .status{
+            margin-top:12px;
+            font-size:13px;
+            color:#1a4f40;
+            min-height:18px;
+            line-height:1.5;
+        }
+
+        /* Results layout */
+        .results{
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:14px;
+        }
+        @media(max-width:980px){
+            .results{grid-template-columns:1fr;}
+        }
+        .bucket{
+            background:rgba(255,255,255,0.92);
+            border-radius:18px;
+            padding:14px;
+            border:var(--border);
+        }
+        .bucket-head{
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:10px;
+            margin-bottom:10px;
+        }
+        .bucket-title{
+            margin:0;
+            font-size:15px;
+            font-weight:700;
+            color:#145c49;
+        }
+        .badge{
+            display:inline-block;
+            padding:6px 10px;
+            border-radius:999px;
+            font-size:12px;
+            font-weight:700;
+            border:1px solid rgba(26,188,156,0.25);
+            background:rgba(26,188,156,0.12);
+            color:#145c49;
+        }
+
+        .list{display:flex; flex-direction:column; gap:10px;}
+        .item{
+            background:#fff;
+            border-radius:16px;
+            border:var(--border);
+            padding:12px;
+            display:flex;
+            flex-direction:column;
+            gap:8px;
+        }
+        .item-top{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:10px;
+        }
+        .qid{
+            font-weight:800;
+            color:#0f2f25;
+            font-size:14px;
+        }
+        .score-pill{
+            font-size:12px;
+            font-weight:800;
+            padding:6px 10px;
+            border-radius:999px;
+            background:rgba(46,204,113,0.14);
+            border:1px solid rgba(46,204,113,0.22);
+            color:#145c49;
+            white-space:nowrap;
+        }
+        .title-line{
+            font-size:13px;
+            color:var(--text-sub);
+            line-height:1.45;
+        }
+        .bar{
+            height:10px;
+            border-radius:999px;
+            background:rgba(0,0,0,0.06);
+            overflow:hidden;
+        }
+        .bar > div{
+            height:100%;
+            border-radius:999px;
+            background:linear-gradient(135deg,#2ecc71,#1abc9c);
+            width:0%;
+            transition:width .25s ease;
+        }
+        .actions{
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            gap:10px;
+        }
+        .link{
+            font-size:13px;
+            font-weight:700;
+            color:#145c49;
+            text-decoration:none;
+        }
+        .link:hover{text-decoration:underline;}
+        .muted{
+            font-size:12px;
+            color:rgba(20,92,73,0.75);
+        }
+    </style>
+</head>
+
+<body>
+<div class="page">
+    <div class="topbar">
+        <div class="brand">
+            <h1 class="title">Task 4 · Solvable vs Hard-to-Solve</h1>
+            <p class="subtitle">Top-N easiest and hardest questions (click to open on Stack Overflow)</p>
+        </div>
+        <button class="nav-btn" onclick="location.href='/'">← Back to Home</button>
+    </div>
+
+    <div class="grid">
+        <!-- Controls -->
+        <div class="panel">
+            <h2>Controls</h2>
+            <p class="hint">
+                The backend returns two lists: <b>solvable</b> and <b>hard-to-solve</b>.
+                Each item contains a <b>questionId</b> and a <b>score</b>. Click the link to jump to Stack Overflow.
+            </p>
+
+            <div class="label">Top N (1–10)</div>
+            <input id="topNInput" type="number" min="1" max="10" value="5"/>
+
+            <div class="run-row">
+                <button class="btn btn-primary" id="runBtn">Analyze</button>
+                <button class="btn btn-ghost" id="resetBtn">Reset</button>
+            </div>
+
+            <div class="status" id="status">Ready. Choose N and click Analyze.</div>
+        </div>
+
+        <!-- Results -->
+        <div class="panel">
+            <h2>Results</h2>
+            <p class="hint">Scores are shown as a normalized bar. Higher score means “more solvable”.</p>
+
+            <div class="results">
+                <div class="bucket">
+                    <div class="bucket-head">
+                        <div class="bucket-title">Solvable</div>
+                        <span class="badge" id="badgeSolvable">0</span>
+                    </div>
+                    <div class="list" id="solvableList"></div>
+                </div>
+
+                <div class="bucket">
+                    <div class="bucket-head">
+                        <div class="bucket-title">Hard-to-Solve</div>
+                        <span class="badge" id="badgeHard">0</span>
+                    </div>
+                    <div class="list" id="hardList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const statusEl = document.getElementById("status");
+    const topNInput = document.getElementById("topNInput");
+
+    const solvableList = document.getElementById("solvableList");
+    const hardList = document.getElementById("hardList");
+    const badgeSolvable = document.getElementById("badgeSolvable");
+    const badgeHard = document.getElementById("badgeHard");
+
+    function setStatus(msg){ statusEl.textContent = msg; }
+
+    function clamp(n, lo, hi){ return Math.max(lo, Math.min(hi, n)); }
+
+    function soLink(questionId){
+        return `https://stackoverflow.com/questions/${questionId}`;
+    }
+
+    function escapeHtml(s){
+        return String(s ?? "")
+            .replaceAll("&","&amp;")
+            .replaceAll("<","&lt;")
+            .replaceAll(">","&gt;")
+            .replaceAll('"',"&quot;")
+            .replaceAll("'","&#039;");
+    }
+
+    function renderItem(item){
+        // Compatible with your current backend:
+        // item: { questionId, score, ... }
+        // Optional future fields: title, link
+        const qid = item.questionId ?? item.question_id ?? item.id;
+        const score = Number(item.score ?? 0);
+        const pct = clamp(Math.round(score * 100), 0, 100);
+
+        const title = item.title ? escapeHtml(item.title) : `Question #${qid}`;
+        const link = item.link ? item.link : soLink(qid);
+
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `
+            <div class="item-top">
+                <div class="qid">#${qid}</div>
+                <div class="score-pill">score: ${score.toFixed(3)}</div>
+            </div>
+
+            <div class="title-line">${title}</div>
+
+            <div class="bar"><div style="width:${pct}%;"></div></div>
+
+            <div class="actions">
+                <a class="link" href="${link}" target="_blank" rel="noopener noreferrer">
+                    Open on Stack Overflow →
+                </a>
+                <div class="muted">${pct}% solvable</div>
+            </div>
+        `;
+        return div;
+    }
+
+    function clearLists(){
+        solvableList.innerHTML = "";
+        hardList.innerHTML = "";
+        badgeSolvable.textContent = "0";
+        badgeHard.textContent = "0";
+    }
+
+    async function run(){
+        let n = Number(topNInput.value);
+        if (!n || n < 1 || n > 10){
+            setStatus("Please enter a valid N between 1 and 10.");
+            return;
+        }
+
+        clearLists();
+        setStatus("Loading data from backend…");
+
+        try{
+            const resp = await fetch(`/api/solvability?topN=${n}`);
+            if (!resp.ok){
+                const text = await resp.text();
+                setStatus(`HTTP ${resp.status}: ${text}`);
+                return;
+            }
+            const json = await resp.json();
+
+            const solvable = json.solvable || json.easiest || [];
+            const hard = json["hard-to-solve"] || json.hardest || [];
+
+            badgeSolvable.textContent = solvable.length;
+            badgeHard.textContent = hard.length;
+
+            solvable.forEach(it => solvableList.appendChild(renderItem(it)));
+            hard.forEach(it => hardList.appendChild(renderItem(it)));
+
+            setStatus(`Loaded solvable=${solvable.length}, hard-to-solve=${hard.length}. Click to open Stack Overflow.`);
+        }catch(err){
+            setStatus(`Request failed: ${err}`);
+        }
+    }
+
+    document.getElementById("runBtn").addEventListener("click", run);
+    document.getElementById("resetBtn").addEventListener("click", () => {
+        topNInput.value = 5;
+        clearLists();
+        setStatus("Reset done. Choose N and click Analyze.");
+    });
+</script>
+</body>
+</html>
