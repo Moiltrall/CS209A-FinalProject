@@ -17,7 +17,6 @@ public class CreateSchema {
             System.err.println("Postgres JDBC driver not found. Make sure dependency is on classpath.");       }
 
         String[] sqls = new String[] {
-                // threads table
                 "CREATE TABLE IF NOT EXISTS threads (" +
                         "  question_id BIGINT PRIMARY KEY," +
                         "  answer_ids BIGINT[]," +
@@ -25,7 +24,6 @@ public class CreateSchema {
                         "  answer_comment_ids BIGINT[]" +
                         ")",
 
-                // questions table
                 "CREATE TABLE IF NOT EXISTS questions (" +
                         "  question_id BIGINT PRIMARY KEY," +
                         "  tags TEXT[]," +
@@ -43,7 +41,6 @@ public class CreateSchema {
                         "  accepted_answer_id BIGINT" +
                         ")",
 
-                // answers table
                 "CREATE TABLE IF NOT EXISTS answers (" +
                         "  answer_id BIGINT PRIMARY KEY," +
                         "  question_id BIGINT NOT NULL," +
@@ -57,7 +54,6 @@ public class CreateSchema {
                         "  owner_reputation INTEGER" +
                         ")",
 
-                // comments table
                 "CREATE TABLE IF NOT EXISTS comments (" +
                         "  comment_id BIGINT PRIMARY KEY," +
                         "  post_id BIGINT," +

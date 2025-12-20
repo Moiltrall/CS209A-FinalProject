@@ -10,19 +10,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/**
- * ImportJsonToPostgresForYourFormat
- *
- * 适配你给出的 JSON 格式（每个数组元素是 question 对象，包含 fields:
- *   tags, owner, is_answered, view_count, answer_count, score, last_activity_date, creation_date, last_edit_date,
- *   question_id, link, title, body, comments (问题级评论数组), answers (答案数组; 每个 answer 也可含 comments)
- * )
- *
- * Usage:
- *   mvn compile
- *   mvn exec:java -Dexec.args="jdbc:postgresql://localhost:5432/so_db dbuser dbpass /path/to/data.json"
- *
- */
 public class ImportJsonToPostgres {
 
     private static final int BATCH_SIZE = 500;
@@ -33,7 +20,6 @@ public class ImportJsonToPostgres {
         String dbPass = System.getenv("DB_PASSWORD");
         String jsonFile = "./src/main/resources/data/java_spring-boot_threads.json";
 
-        // Ensure driver present
         try {
             Class.forName("org.postgresql.Driver");
         } catch (ClassNotFoundException e) {
@@ -51,7 +37,6 @@ public class ImportJsonToPostgres {
         try (Connection conn = DriverManager.getConnection(jdbcUrl, dbUser, dbPass)) {
             conn.setAutoCommit(false);
 
-            // questions includes owner_reputation
             String upsertQuestionSql =
                     "INSERT INTO questions (question_id, tags, is_answered, view_count, answer_count, score, last_activity_date, creation_date, last_edit_date, link, title, body_content, owner_reputation, accepted_answer_id) " +
                             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) " +
@@ -82,14 +67,12 @@ public class ImportJsonToPostgres {
                 while (it.hasNext()) {
                     JsonNode questionNode = it.next();
 
-                    // --- QUESTIONS ---
                     Long questionId = getLong(questionNode, "question_id");
                     if (questionId == null) {
                         System.out.println("Skipping element with no question_id");
                         continue;
                     }
 
-                    // tags -> text[]
                     String[] tags = null;
                     if (questionNode.has("tags") && questionNode.get("tags").isArray()) {
                         List<String> tlist = mapper.convertValue(questionNode.get("tags"), new TypeReference<List<String>>() {});
@@ -110,7 +93,6 @@ public class ImportJsonToPostgres {
                     Integer questionOwnerRep = getOwnerReputation(questionNode);
                     Long acceptedAnswerId = getLong(questionNode, "accepted_answer_id");
 
-                    // set params for questions (13 params)
                     psQ.setLong(1, questionId);
                     if (tags != null) {
                         Array sqlTags = conn.createArrayOf("text", tags);
@@ -133,12 +115,10 @@ public class ImportJsonToPostgres {
 
                     psQ.addBatch();
 
-                    // --- THREADS and accumulate comment ids ---
                     List<Long> answerIdsList = new ArrayList<>();
                     List<Long> qCommentIdsList = new ArrayList<>();
                     List<Long> aCommentIdsList = new ArrayList<>();
 
-                    // question-level comments: field name is "comments" in your JSON
                     if (questionNode.has("comments") && questionNode.get("comments").isArray()) {
                         for (JsonNode qc : questionNode.get("comments")) {
                             Long cid = getLong(qc, "comment_id");
@@ -146,13 +126,11 @@ public class ImportJsonToPostgres {
                         }
                     }
 
-                    // answers array
                     if (questionNode.has("answers") && questionNode.get("answers").isArray()) {
                         for (JsonNode a : questionNode.get("answers")) {
                             Long aid = getLong(a, "answer_id");
                             if (aid != null) answerIdsList.add(aid);
 
-                            // answer-level comments inside each answer as "comments" (if exists)
                             if (a.has("comments") && a.get("comments").isArray()) {
                                 for (JsonNode ac : a.get("comments")) {
                                     Long cid = getLong(ac, "comment_id");
@@ -162,7 +140,6 @@ public class ImportJsonToPostgres {
                         }
                     }
 
-                    // set threads params
                     psT.setLong(1, questionId);
                     if (!answerIdsList.isEmpty()) {
                         Long[] arr = answerIdsList.toArray(new Long[0]);
@@ -184,13 +161,11 @@ public class ImportJsonToPostgres {
                     }
                     psT.addBatch();
 
-                    // --- ANSWERS (if present) ---
                     if (questionNode.has("answers") && questionNode.get("answers").isArray()) {
                         for (JsonNode a : questionNode.get("answers")) {
                             Long aId = getLong(a, "answer_id");
                             if (aId == null) continue;
                             Long qid = getLong(a, "question_id");
-                            // some answers from your JSON might not include question_id; use current questionId as fallback
                             if (qid == null) qid = questionId;
                             Boolean isAccepted = getBoolean(a, "is_accepted");
                             Timestamp comOwned = epochToTs(getLong(a, "community_owned_date"));
@@ -213,7 +188,6 @@ public class ImportJsonToPostgres {
                             if (answerOwnerRep != null) psA.setInt(10, answerOwnerRep); else psA.setNull(10, Types.INTEGER);
                             psA.addBatch();
 
-                            // insert answer-level comments (if present)
                             if (a.has("comments") && a.get("comments").isArray()) {
                                 for (JsonNode cc : a.get("comments")) {
                                     Long cid = getLong(cc, "comment_id");
@@ -238,7 +212,6 @@ public class ImportJsonToPostgres {
                         }
                     }
 
-                    // --- QUESTION-LEVEL COMMENTS (if present) ---
                     if (questionNode.has("comments") && questionNode.get("comments").isArray()) {
                         for (JsonNode qc : questionNode.get("comments")) {
                             Long cid = getLong(qc, "comment_id");
@@ -271,9 +244,8 @@ public class ImportJsonToPostgres {
                         conn.commit();
                         System.out.println("Committed " + count + " questions...");
                     }
-                } // end iterate
+                }
 
-                // final flush
                 psQ.executeBatch();
                 psT.executeBatch();
                 psA.executeBatch();
@@ -284,7 +256,6 @@ public class ImportJsonToPostgres {
         }
     }
 
-    // helpers
     private static Long getLong(JsonNode n, String key) {
         if (n == null || !n.has(key) || n.get(key).isNull()) return null;
         try {
@@ -322,7 +293,6 @@ public class ImportJsonToPostgres {
         return new Timestamp(epochSeconds * 1000L);
     }
 
-    // read owner.reputation if present (owner may be null)
     private static Integer getOwnerReputation(JsonNode node) {
         if (node == null) return null;
         JsonNode owner = node.get("owner");
