@@ -338,13 +338,12 @@ public class ApiController {
             this.hasHighScore = highScore;
             this.hoursToFirstAnswer = time == null ? 999.0 : time;
             this.hasCode = code;
-            // normalize time (max 72 hours)
             double tNorm = Math.min(1.0, hoursToFirstAnswer / 72.0);
             double s = 0.6 * (hasAccepted ? 1 : 0)
                     + 0.3 * (hasHighScore ? 1 : 0)
                     + 0.1 * (hasCode ? 1 : 0)
-                    - 0.01 * tNorm;
-            this.score = Math.max(0, Math.min(1, s));
+                    - 0.005 * tNorm;
+            this.score = Math.max(0, s);
         }
         public long getQuestionId() { return questionId; }
         public double getScore() { return score; }
